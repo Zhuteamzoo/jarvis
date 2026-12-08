@@ -7,6 +7,8 @@ from core.conversation import Conversation
 from core.orchestrator import Orchestrator
 from llm import create_llm
 
+import time
+
 ROOT = Path(__file__).parent
 
 
@@ -37,13 +39,16 @@ def main() -> None:
             continue
 
         print("Jarvis: ", end="", flush=True)
+        start = time.time()
+        first = None
         try:
             for chunk in jarvis.handle(user_text):
+                if first is None:
+                    first = time.time() - start
                 print(chunk, end="", flush=True)
         except Exception as e:
             print(f"\n[error] {e}")
-        print("\n")
-
+        print(f"\n[first word {first or 0:.1f}s, total {time.time() - start:.1f}s]\n")
 
 if __name__ == "__main__":
     main()

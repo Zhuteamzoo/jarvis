@@ -11,9 +11,10 @@ RETRYABLE = {429, 500, 503, 504}
 
 class GeminiAdapter(LLMAdapter):
     def __init__(self, model: str, fallback_model: str | None = None,
-                 retries: int = 3):
+                retries: int = 3, thinking_level: str | None = None):
         self.models = [model] + ([fallback_model] if fallback_model else [])
         self.retries = retries
+        self.thinking_level = thinking_level
         self.client = genai.Client()
 
     def stream(self, messages: list[Message], system_prompt: str) -> Iterator[str]:
@@ -24,7 +25,15 @@ class GeminiAdapter(LLMAdapter):
             )
             for m in messages
         ]
-        config = types.GenerateContentConfig(system_instruction=system_prompt)
+
+        thinking = (
+            types.ThinkingConfig(thinking_level=self.thinking_level.upper())
+            if self.thinking_level else None
+        )
+        config = types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            thinking_config=thinking,
+)
 
         last_error = None
         for model in self.models:
@@ -39,9 +48,9 @@ class GeminiAdapter(LLMAdapter):
                             yield chunk.text
                     return
                 except errors.APIError as e:
-                    # Never retry once text has started, or the reply would repeat.
                     if started or e.code not in RETRYABLE:
                         raise
+                    print(f"\n[retry] {model} attempt {attempt + 1} failed ({e.code})", flush=True)
                     last_error = e
-                    time.sleep(2 ** attempt)  # waits 1s, 2s, 4s
+                    time.sleep(2 ** attempt)
         raise last_error
