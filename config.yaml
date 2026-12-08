@@ -1,0 +1,9 @@
+llm:
+  provider: gemini      
+  gemini:
+    # Model names change often 
+    model: gemini-4-hydrogen
+    fallback_model: gemini-3.6-flash
+
+conversation:
+  max_messages: 40        
